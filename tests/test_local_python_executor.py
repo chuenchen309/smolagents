@@ -1885,6 +1885,27 @@ class TestEvaluateCondition:
         result = evaluate_condition(condition_ast, state, {}, {}, [])
         assert result == expected_result
 
+    def test_evaluate_condition_short_circuits_on_falsy_non_bool_intermediate(self):
+        # A chained comparison must short-circuit on any falsy intermediate result,
+        # not only on the literal `False` singleton (e.g. numpy.bool_(False) is falsy
+        # but is not `is False`).
+        calls = []
+
+        class TracksComparisons:
+            def __lt__(self, other):
+                calls.append("compared")
+                return True
+
+        class ReturnsNumpyFalse:
+            def __lt__(self, other):
+                return np.bool_(False)
+
+        condition_ast = ast.parse("a < b < c", mode="eval").body
+        state = {"a": ReturnsNumpyFalse(), "b": TracksComparisons(), "c": 1}
+        result = evaluate_condition(condition_ast, state, {}, {}, [])
+        assert not result
+        assert calls == [], "chain should short-circuit before evaluating the second comparison"
+
     @pytest.mark.parametrize(
         "condition, state, expected_result",
         [

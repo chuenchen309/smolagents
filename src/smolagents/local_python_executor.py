@@ -994,7 +994,7 @@ def evaluate_condition(
         else:
             raise InterpreterError(f"Unsupported comparison operator: {op}")
 
-        if current_result is False:
+        if i < len(condition.ops) - 1 and not current_result:
             return False
         result = current_result if i == 0 else (result and current_result)
         left = right
